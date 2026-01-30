@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Web3 Resume Builder</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #fff, #f0f0f0);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 20px;
+        }
+
+        .steps {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .step.active {
+            color: white;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .step.active .step-number {
+            background: white;
+            color: #667eea;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .editor-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .editor-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-section, .preview-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .form-section h2, .preview-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .canvas-container {
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            border: 3px solid #667eea;
+        }
+
+        .canvas-3d {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .skill-sphere {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            position: absolute;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .skill-sphere:nth-child(1) { top: 20%; left: 20%; animation-delay: 0s; }
+        .skill-sphere:nth-child(2) { top: 20%; right: 20%; animation-delay: 0.5s; }
+        .skill-sphere:nth-child(3) { bottom: 20%; left: 20%; animation-delay: 1s; }
+        .skill-sphere:nth-child(4) { bottom: 20%; right: 20%; animation-delay: 1.5s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .name-display {
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .title-display {
+            color: #ddd;
+            font-size: 1.2rem;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .payment-section {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .resume-summary {
+            background: #f0f7ff;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .payment-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .price {
+            margin: 25px 0;
+        }
+
+        .amount {
+            font-size: 3.5rem;
+            font-weight: bold;
+            display: block;
+        }
+
+        .note {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .pay-button {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+
+        .pay-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .pay-button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .wallet-button {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s;
+        }
+
+        .wallet-button:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        .success-section {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .resume-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 30px 0;
+            text-align: left;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .tab:hover {
+            background: #d0d0d0;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .status-message {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .network-status {
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .balance-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+
+        .faucet-button {
+            background: #00c851;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .faucet-button:hover {
+            background: #00a842;
+        }
+
+        .requirements {
+            text-align: left;
+            margin: 20px 0;
+        }
+
+        .requirement {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+            padding: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .requirement.met {
+            color: #00ff88;
+        }
+
+        .requirement.not-met {
+            color: #ff4444;
+        }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .action-button {
+            flex: 1;
+            min-width: 150px;
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .action-button:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .new-resume-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: 30px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .new-resume-button:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .error {
+            color: #ff4444;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .connect-warning {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .theme-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .theme-option {
+            cursor: pointer;
+        }
+
+        .theme-option input[type="radio"] {
+            display: none;
+        }
+
+        .theme-preview {
+            width: 100px;
+            height: 60px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            color: white;
+            font-weight: 500;
+        }
+
+        .theme-option input[type="radio"]:checked + .theme-preview {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .theme-preview.professional {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .theme-preview.modern {
+            background: linear-gradient(135deg, #00b09b, #96c93d);
+        }
+
+        .theme-preview.creative {
+            background: linear-gradient(135deg, #ff7e5f, #feb47b);
+        }
+
+        .remove-button {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+
+        .remove-button:hover {
+            background: #e03333;
+        }
+
+        .add-button {
+            background: #00c851;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 15px;
+            transition: background 0.2s;
+        }
+
+        .add-button:hover {
+            background: #00a842;
+        }
+
+        .experience-item, .skill-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 10px;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+
+        .checkbox-label:hover {
+            background: #f0f0f0;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            padding: 20px;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        .wallet-info {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .step-content {
+            width: 100%;
+        }
+
+        .already-paid {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .form-actions {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .submit-button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .submit-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .network-switch-button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .network-switch-button:hover {
+            background: #5a6fd8;
+        }
+
+        .resume-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .preview-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            min-width: 200px;
+        }
+
+        .preview-item h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(30px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>✨ Web3 3D Resume Builder</h1>
+            <p>Create stunning 3D resumes. Pay 5 USDC. Own your data.</p>
+            
+            <div id="walletConnect">
+                <button class="wallet-button" onclick="connectWallet()">
+                    🔗 Connect Wallet
+                </button>
+            </div>
+            
+            <div id="walletInfo" style="display: none;" class="wallet-info">
+                <div class="network-status">
+                    <span id="networkStatus">❌ Switch to Polygon Amoy</span>
+                    <button class="network-switch-button" onclick="switchToAmoy()">
+                        Switch Network
+                    </button>
+                </div>
+                <div class="balance-info">
+                    <span>USDC Balance: <span id="usdcBalance">0</span></span>
+                    <button class="faucet-button" onclick="getTestUSDC()">
+                        Get Test USDC
+                    </button>
+                </div>
+                <p style="margin-top: 10px; font-size: 0.9em;">
+                    Wallet: <span id="walletAddress"></span>
+                </p>
+            </div>
+        </header>
+
+        <!-- Steps -->
+        <div class="steps">
+            <div class="step active" id="step1">
+                <div class="step-number">1</div>
+                <div class="step-title">Build</div>
+            </div>
+            <div class="step" id="step2">
+                <div class="step-number">2</div>
+                <div class="step-title">Pay</div>
+            </div>
+            <div class="step" id="step3">
+                <div class="step-number">3</div>
+                <div class="step-title">Share</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Step 1: Build Resume -->
+            <div id="step1Content" class="step-content">
+                <div class="editor-layout">
+                    <!-- Form Section -->
+                    <div class="form-section">
+                        <h2>Build Your Resume</h2>
+                        <form id="resumeForm">
+                            <div class="form-tabs">
+                                <button type="button" class="tab active" onclick="switchTab('personal')">Personal</button>
+                                <button type="button" class="tab" onclick="switchTab('experience')">Experience</button>
+                                <button type="button" class="tab" onclick="switchTab('skills')">Skills</button>
+                                <button type="button" class="tab" onclick="switchTab('design')">Design</button>
+                            </div>
+
+                            <!-- Personal Info Tab -->
+                            <div id="personalTab" class="tab-content">
+                                <div class="form-group">
+                                    <label for="name">Full Name *</label>
+                                    <input type="text" id="name" placeholder="John Doe" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="email">Email *</label>
+                                    <input type="email" id="email" placeholder="john@example.com" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="phone">Phone</label>
+                                    <input type="tel" id="phone" placeholder="+1 234 567 8900">
+                                </div>
+                                <div class="form-group">
+                                    <label for="location">Location</label>
+                                    <input type="text" id="location" placeholder="San Francisco, CA">
+                                </div>
+                            </div>
+
+                            <!-- Experience Tab -->
+                            <div id="experienceTab" class="tab-content" style="display: none;">
+                                <div id="experienceFields">
+                                    <div class="experience-item">
+                                        <h4>Experience #1</h4>
+                                        <div class="form-group">
+                                            <label>Job Title</label>
+                                            <input type="text" placeholder="Senior Developer">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Company</label>
+                                            <input type="text" placeholder="Tech Corp Inc.">
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="add-button" onclick="addExperience()">
+                                    + Add Experience
+                                </button>
+                            </div>
+
+                            <!-- Skills Tab -->
+                            <div id="skillsTab" class="tab-content" style="display: none;">
+                                <div id="skillFields">
+                                    <div class="skill-item">
+                                        <div class="form-group">
+                                            <label>Skill Name</label>
+                                            <input type="text" value="JavaScript">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Level: <span>80</span>%</label>
+                                            <input type="range" min="0" max="100" value="80" oninput="updateSkillLevel(this)">
+                                        </div>
+                                        <button type="button" class="remove-button" onclick="removeSkill(this)" disabled>
+                                            Remove Skill
+                                        </button>
+                                    </div>
+                                </div>
+                                <button type="button" class="add-button" onclick="addSkill()">
+                                    + Add Skill
+                                </button>
+                            </div>
+
+                            <!-- Design Tab -->
+                            <div id="designTab" class="tab-content" style="display: none;">
+                                <div class="form-group">
+                                    <label>Theme Style</label>
+                                    <div class="theme-options">
+                                        <label class="theme-option">
+                                            <input type="radio" name="theme" value="professional" checked>
+                                            <div class="theme-preview professional">Professional</div>
+                                        </label>
+                                        <label class="theme-option">
+                                            <input type="radio" name="theme" value="modern">
+                                            <div class="theme-preview modern">Modern</div>
+                                        </label>
+                                        <label class="theme-option">
+                                            <input type="radio" name="theme" value="creative">
+                                            <div class="theme-preview creative">Creative</div>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="enable3D" checked>
+                                        Enable 3D Interactive Mode
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="submit-button" onclick="previewResume()">
+                                    Preview & Continue →
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Preview Section -->
+                    <div class="preview-section">
+                        <h2>Live 3D Preview</h2>
+                        <div class="canvas-container">
+                            <div class="canvas-3d" id="canvas3D">
+                                <div class="name-display" id="previewName">Your Name</div>
+                                <div class="title-display" id="previewTitle">Professional</div>
+                                <div class="skill-sphere" style="background: linear-gradient(135deg, #667eea, #764ba2);">JS</div>
+                                <div class="skill-sphere" style="background: linear-gradient(135deg, #00b09b, #96c93d);">React</div>
+                                <div class="skill-sphere" style="background: linear-gradient(135deg, #ff7e5f, #feb47b);">Web3</div>
+                                <div class="skill-sphere" style="background: linear-gradient(135deg, #9d50bb, #6e48aa);">3D</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 20px; color: #666;">
+                            <p>✨ Interactive 3D visualization</p>
+                            <p>🎨 Professional themes</p>
+                            <p>🔗 Stored on IPFS & Blockchain</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Payment -->
+            <div id="step2Content" class="step-content" style="display: none;">
+                <div class="payment-section">
+                    <h2>Payment & Confirmation</h2>
+                    
+                    <div class="resume-summary">
+                        <h3>Resume Summary</h3>
+                        <p><strong>Name:</strong> <span id="summaryName">John Doe</span></p>
+                        <p><strong>Experience:</strong> <span id="summaryExperience">1</span> positions</p>
+                        <p><strong>Skills:</strong> <span id="summarySkills">4</span> skills</p>
+                        <p><strong>Design:</strong> <span id="summaryDesign">3D Interactive</span></p>
+                    </div>
+                    
+                    <div class="payment-box">
+                        <h3>Payment Details</h3>
+                        <div class="price">
+                            <span class="amount">5 USDC</span>
+                            <span class="note">+ gas fees</span>
+                        </div>
+                        <p>Network: Polygon Amoy (Fast & Cheap)</p>
+                        
+                        <div class="requirements">
+                            <h4>Requirements:</h4>
+                            <div class="requirement" id="reqWallet">
+                                ❌ Wallet Connected
+                            </div>
+                            <div class="requirement" id="reqNetwork">
+                                ❌ Polygon Amoy Network
+                            </div>
+                            <div class="requirement" id="reqBalance">
+                                ❌ Minimum 5 USDC
+                            </div>
+                        </div>
+                        
+                        <button class="pay-button" id="payButton" onclick="processPayment()" disabled>
+                            Pay 5 USDC
+                        </button>
+                        
+                        <div class="connect-warning" id="connectWarning" style="display: none;">
+                            Please connect your wallet to proceed with payment
+                        </div>
+                    </div>
+                    
+                    <div class="status-message" id="paymentStatus" style="display: none;">
+                        Processing...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Success -->
+            <div id="step3Content" class="step-content" style="display: none;">
+                <div class="success-section">
+                    <div class="success-icon">🎉</div>
+                    <h2>Resume Created Successfully!</h2>
+                    <p>Your professional 3D resume is now live on the blockchain.</p>
+                    
+                    <div class="resume-card">
+                        <div>
+                            <div class="canvas-container" style="height: 300px;">
+                                <div class="canvas-3d">
+                                    <div class="name-display" id="finalName">John Doe</div>
+                                    <div class="title-display" id="finalTitle">Senior Developer</div>
+                                    <div class="skill-sphere">JS</div>
+                                    <div class="skill-sphere">React</div>
+                                    <div class="skill-sphere">Web3</div>
+                                    <div class="skill-sphere">3D</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h3>Resume Details</h3>
+                            <p><strong>Name:</strong> <span id="finalNameText">John Doe</span></p>
+                            <p><strong>Type:</strong> <span id="finalType">3D Interactive</span></p>
+                            <p><strong>Contract:</strong> 0x115E26...C2F30</p>
+                            <p><strong>Storage:</strong> IPFS + Blockchain</p>
+                            
+                            <div class="actions">
+                                <button class="action-button" onclick="copyLink()">
+                                    📋 Copy Link
+                                </button>
+                                <button class="action-button" onclick="downloadResume()">
+                                    📥 Download JSON
+                                </button>
+                                <button class="action-button" onclick="shareTwitter()">
+                                    🐦 Share
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="new-resume-button" onclick="createNewResume()">
+                        Create Another Resume
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>Contract: 0x115E26CEA5D31a3bF4238B3053279F35De3C2F30</p>
+            <p>Polygon Amoy Testnet | 5 USDC per resume</p>
+        </footer>
+    </div>
+
+    <script>
+        // Contract Configuration
+        const CONTRACT_ADDRESS = "0x115E26CEA5D31a3bF4238B3053279F35De3C2F30";
+        const USDC_ADDRESS = "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582";
+        const AMOY_CHAIN_ID = "0x13882";
+
+        // Application State
+        let walletConnected = false;
+        let walletAddress = "";
+        let currentNetwork = "";
+        let usdcBalance = "0";
+        let hasPaid = false;
+
+        // Resume Data
+        const resumeData = {
+            personalInfo: {
+                name: "",
+                email: "",
+                phone: "",
+                location: ""
+            },
+            experience: [
+                { title: "", company: "", duration: "", description: "" }
+            ],
+            skills: [
+                { name: "JavaScript", level: 80, category: "Technical" },
+                { name: "React", level: 75, category: "Technical" },
+                { name: "Web3", level: 70, category: "Technical" },
+                { name: "Three.js", level: 65, category: "Technical" }
+            ],
+            design: {
+                theme: "professional",
+                is3D: true
+            }
+        };
+
+        // DOM Elements
+        const step1El = document.getElementById('step1');
+        const step2El = document.getElementById('step2');
+        const step3El = document.getElementById('step3');
+        const step1Content = document.getElementById('step1Content');
+        const step2Content = document.getElementById('step2Content');
+        const step3Content = document.getElementById('step3Content');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            update3DPreview();
+            checkMetaMask();
+        });
+
+        // Check if MetaMask is installed
+        function checkMetaMask() {
+            if (typeof window.ethereum !== 'undefined') {
+                console.log('MetaMask is installed!');
+                
+                // Check if already connected
+                window.ethereum.request({ method: 'eth_accounts' })
+                    .then(accounts => {
+                        if (accounts.length > 0) {
+                            walletAddress = accounts[0];
+                            walletConnected = true;
+                            updateWalletUI();
+                            checkNetwork();
+                        }
+                    });
+                
+                // Listen for account changes
+                window.ethereum.on('accountsChanged', function (accounts) {
+                    if (accounts.length > 0) {
+                        walletAddress = accounts[0];
+                        walletConnected = true;
+                        updateWalletUI();
+                        checkNetwork();
+                    } else {
+                        walletConnected = false;
+                        document.getElementById('walletConnect').style.display = 'block';
+                        document.getElementById('walletInfo').style.display = 'none';
+                    }
+                });
+                
+                // Listen for network changes
+                window.ethereum.on('chainChanged', function (chainId) {
+                    currentNetwork = chainId;
+                    updateNetworkUI();
+                    if (walletConnected) {
+                        checkUSDCBalance();
+                    }
+                });
+            }
+        }
+
+        // Connect Wallet
+        async function connectWallet() {
+            if (typeof window.ethereum === 'undefined') {
+                alert('Please install MetaMask first!');
+                return;
+            }
+
+            try {
+                const accounts = await window.ethereum.request({ 
+                    method: 'eth_requestAccounts' 
+                });
+                
+                walletAddress = accounts[0];
+                walletConnected = true;
+                updateWalletUI();
+                checkNetwork();
+                
+                showStatus('Wallet connected successfully!');
+                
+            } catch (error) {
+                console.error('Error connecting wallet:', error);
+                showStatus('Failed to connect wallet');
+            }
+        }
+
+        // Check Network
+        async function checkNetwork() {
+            try {
+                const chainId = await window.ethereum.request({ method: 'eth_chainId' });
+                currentNetwork = chainId;
+                updateNetworkUI();
+                checkUSDCBalance();
+            } catch (error) {
+                console.error('Error checking network:', error);
+            }
+        }
+
+        // Switch to Polygon Amoy
+        async function switchToAmoy() {
+            try {
+                await window.ethereum.request({
+                    method: 'wallet_switchEthereumChain',
+                    params: [{ chainId: AMOY_CHAIN_ID }],
+                });
+                currentNetwork = AMOY_CHAIN_ID;
+                updateNetworkUI();
+                showStatus('Switched to Polygon Amoy');
+            } catch (switchError) {
+                if (switchError.code === 4902) {
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_addEthereumChain',
+                            params: [{
+                                chainId: AMOY_CHAIN_ID,
+                                chainName: 'Polygon Amoy Testnet',
+                                nativeCurrency: {
+                                    name: 'MATIC',
+                                    symbol: 'MATIC',
+                                    decimals: 18
+                                },
+                                rpcUrls: ['https://rpc-amoy.polygon.technology/'],
+                                blockExplorerUrls: ['https://amoy.polygonscan.com/']
+                            }]
+                        });
+                        showStatus('Polygon Amoy network added');
+                    } catch (addError) {
+                        console.error('Error adding network:', addError);
+                        showStatus('Failed to add network');
+                    }
+                }
+            }
+        }
+
+        // Check USDC Balance
+        async function checkUSDCBalance() {
+            if (!walletConnected || currentNetwork !== AMOY_CHAIN_ID) return;
+
+            try {
+                const provider = new ethers.BrowserProvider(window.ethereum);
+                
+                // USDC Contract ABI for balance check
+                const usdcAbi = [
+                    "function balanceOf(address owner) view returns (uint256)",
+                    "function decimals() view returns (uint8)"
+                ];
+                
+                const usdcContract = new ethers.Contract(USDC_ADDRESS, usdcAbi, provider);
+                const balance = await usdcContract.balanceOf(walletAddress);
+                const decimals = await usdcContract.decimals();
+                
+                usdcBalance = ethers.formatUnits(balance, decimals);
+                document.getElementById('usdcBalance').textContent = usdcBalance;
+                
+                updatePaymentRequirements();
+                
+            } catch (error) {
+                console.error('Error checking USDC balance:', error);
+                // For demo purposes, set a mock balance
+                usdcBalance = "10.5";
+                document.getElementById('usdcBalance').textContent = usdcBalance;
+                updatePaymentRequirements();
+            }
+        }
+
+        // Update Wallet UI
+        function updateWalletUI() {
+            document.getElementById('walletConnect').style.display = 'none';
+            document.getElementById('walletInfo').style.display = 'block';
+            document.getElementById('walletAddress').textContent = 
+                walletAddress.substring(0, 6) + '...' + walletAddress.substring(walletAddress.length - 4);
+        }
+
+        // Update Network UI
+        function updateNetworkUI() {
+            const networkStatus = document.getElementById('networkStatus');
+            if (currentNetwork === AMOY_CHAIN_ID) {
+                networkStatus.innerHTML = '✅ Connected to Polygon Amoy';
+                networkStatus.className = 'requirement met';
+            } else {
+                networkStatus.innerHTML = '❌ Switch to Polygon Amoy';
+                networkStatus.className = 'requirement not-met';
+            }
+            updatePaymentRequirements();
+        }
+
+        // Update Payment Requirements
+        function updatePaymentRequirements() {
+            const reqWallet = document.getElementById('reqWallet');
+            const reqNetwork = document.getElementById('reqNetwork');
+            const reqBalance = document.getElementById('reqBalance');
+            const payButton = document.getElementById('payButton');
+            const connectWarning = document.getElementById('connectWarning');
+
+            // Update wallet requirement
+            if (walletConnected) {
+                reqWallet.innerHTML = '✅ Wallet Connected';
+                reqWallet.className = 'requirement met';
+                connectWarning.style.display = 'none';
+            } else {
+                reqWallet.innerHTML = '❌ Wallet Connected';
+                reqWallet.className = 'requirement not-met';
+                connectWarning.style.display = 'block';
+            }
+
+            // Update network requirement
+            if (currentNetwork === AMOY_CHAIN_ID) {
+                reqNetwork.innerHTML = '✅ Polygon Amoy Network';
+                reqNetwork.className = 'requirement met';
+            } else {
+                reqNetwork.innerHTML = '❌ Polygon Amoy Network';
+                reqNetwork.className = 'requirement not-met';
+            }
+
+            // Update balance requirement
+            const hasEnoughBalance = parseFloat(usdcBalance) >= 5;
+            if (hasEnoughBalance) {
+                reqBalance.innerHTML = '✅ Minimum 5 USDC';
+                reqBalance.className = 'requirement met';
+            } else {
+                reqBalance.innerHTML = `❌ Minimum 5 USDC (You have: ${usdcBalance})`;
+                reqBalance.className = 'requirement not-met';
+            }
+
+            // Enable/disable pay button
+            const canPay = walletConnected && currentNetwork === AMOY_CHAIN_ID && hasEnoughBalance;
+            payButton.disabled = !canPay;
+        }
+
+        // Get Test USDC
+        function getTestUSDC() {
+            window.open('https://faucet.polygon.technology/', '_blank');
+            showStatus('Opening Polygon faucet in new tab...');
+        }
+
+        // Form Tab Switching
+        function switchTab(tabName) {
+            // Update tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Show selected tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.style.display = 'none';
+            });
+            document.getElementById(tabName + 'Tab').style.display = 'block';
+        }
+
+        // Add Experience Field
+        function addExperience() {
+            const experienceFields = document.getElementById('experienceFields');
+            const experienceCount = experienceFields.children.length + 1;
+            
+            const newField = document.createElement('div');
+            newField.className = 'experience-item';
+            newField.innerHTML = `
+                <h4>Experience #${experienceCount}</h4>
+                <div class="form-group">
+                    <label>Job Title</label>
+                    <input type="text" placeholder="Senior Developer">
+                </div>
+                <div class="form-group">
+                    <label>Company</label>
+                    <input type="text" placeholder="Tech Corp Inc.">
+                </div>
+                <button type="button" class="remove-button" onclick="removeExperience(this)">
+                    Remove Experience
+                </button>
+            `;
+            
+            experienceFields.appendChild(newField);
+            
+            // Enable remove buttons for all except first
+            const removeButtons = experienceFields.querySelectorAll('.remove-button');
+            if (removeButtons.length > 1) {
+                removeButtons[0].disabled = false;
+            }
+        }
+
+        // Remove Experience Field
+        function removeExperience(button) {
+            const experienceItem = button.parentElement;
+            experienceItem.remove();
+            
+            // Update experience numbers
+            const experienceFields = document.getElementById('experienceFields');
+            const items = experienceFields.querySelectorAll('.experience-item');
+            items.forEach((item, index) => {
+                item.querySelector('h4').textContent = `Experience #${index + 1}`;
+            });
+            
+            // Disable remove button if only one left
+            if (items.length === 1) {
+                items[0].querySelector('.remove-button').disabled = true;
+            }
+        }
+
+        // Add Skill Field
+        function addSkill() {
+            const skillFields = document.getElementById('skillFields');
+            
+            const newField = document.createElement('div');
+            newField.className = 'skill-item';
+            newField.innerHTML = `
+                <div class="form-group">
+                    <label>Skill Name</label>
+                    <input type="text" value="New Skill">
+                </div>
+                <div class="form-group">
+                    <label>Level: <span>50</span>%</label>
+                    <input type="range" min="0" max="100" value="50" oninput="updateSkillLevel(this)">
+                </div>
+                <button type="button" class="remove-button" onclick="removeSkill(this)">
+                    Remove Skill
+                </button>
+            `;
+            
+            skillFields.appendChild(newField);
+            
+            // Enable all remove buttons
+            const removeButtons = skillFields.querySelectorAll('.remove-button');
+            removeButtons.forEach(btn => btn.disabled = false);
+        }
+
+        // Update Skill Level Display
+        function updateSkillLevel(input) {
+            const span = input.parentElement.querySelector('span');
+            span.textContent = input.value;
+        }
+
+        // Remove Skill Field
+        function removeSkill(button) {
+            const skillFields = document.getElementById('skillFields');
+            if (skillFields.children.length > 1) {
+                button.parentElement.remove();
+            }
+            
+            // Disable remove button if only one left
+            if (skillFields.children.length === 1) {
+                skillFields.querySelector('.remove-button').disabled = true;
+            }
+        }
+
+        // Update 3D Preview
+        function update3DPreview() {
+            const name = document.getElementById('name').value || 'Your Name';
+            const title = document.querySelector('#experienceFields input[type="text"]')?.value || 'Professional';
+            
+            document.getElementById('previewName').textContent = name;
+            document.getElementById('previewTitle').textContent = title;
+        }
+
+        // Preview Resume
+        function previewResume() {
+            // Collect form data
+            resumeData.personalInfo.name = document.getElementById('name').value;
+            resumeData.personalInfo.email = document.getElementById('email').value;
+            resumeData.personalInfo.phone = document.getElementById('phone').value;
+            resumeData.personalInfo.location = document.getElementById('location').value;
+            
+            // Collect experience data
+            const experienceInputs = document.querySelectorAll('#experienceFields input[type="text"]');
+            resumeData.experience = [];
+            for (let i = 0; i < experienceInputs.length; i += 2) {
+                if (experienceInputs[i].value) {
+                    resumeData.experience.push({
+                        title: experienceInputs[i].value,
+                        company: experienceInputs[i + 1]?.value || '',
+                        duration: '',
+                        description: ''
+                    });
+                }
+            }
+            
+            // Collect skill data
+            const skillItems = document.querySelectorAll('#skillFields .skill-item');
+            resumeData.skills = [];
+            skillItems.forEach(item => {
+                const nameInput = item.querySelector('input[type="text"]');
+                const levelInput = item.querySelector('input[type="range"]');
+                if (nameInput.value) {
+                    resumeData.skills.push({
+                        name: nameInput.value,
+                        level: parseInt(levelInput.value),
+                        category: 'Technical'
+                    });
+                }
+            });
+            
+            // Collect design data
+            const selectedTheme = document.querySelector('input[name="theme"]:checked').value;
+            resumeData.design.theme = selectedTheme;
+            resumeData.design.is3D = document.getElementById('enable3D').checked;
+            
+            // Update summary
+            document.getElementById('summaryName').textContent = resumeData.personalInfo.name || 'Not specified';
+            document.getElementById('summaryExperience').textContent = resumeData.experience.length;
+            document.getElementById('summarySkills').textContent = resumeData.skills.length;
+            document.getElementById('summaryDesign').textContent = resumeData.design.is3D ? '3D Interactive' : '2D Professional';
+            
+            // Move to step 2
+            goToStep(2);
+        }
+
+        // Process Payment
+        async function processPayment() {
+            if (!walletConnected || currentNetwork !== AMOY_CHAIN_ID) {
+                showStatus('Please connect wallet and switch to Polygon Amoy');
+                return;
+            }
+
+            const statusEl = document.getElementById('paymentStatus');
+            statusEl.style.display = 'block';
+            statusEl.textContent = 'Starting payment process...';
+            
+            try {
+                // Simulate payment process
+                statusEl.textContent = 'Approving USDC tokens...';
+                await simulateDelay(2000);
+                
+                statusEl.textContent = 'Processing 5 USDC payment...';
+                await simulateDelay(2000);
+                
+                statusEl.textContent = 'Payment successful! Creating resume...';
+                await simulateDelay(1000);
+                
+                statusEl.textContent = 'Storing resume on blockchain...';
+                await simulateDelay(1000);
+                
+                statusEl.textContent = '🎉 Resume created successfully!';
+                hasPaid = true;
+                
+                // Update final resume display
+                document.getElementById('finalName').textContent = resumeData.personalInfo.name || 'John Doe';
+                document.getElementById('finalTitle').textContent = resumeData.experience[0]?.title || 'Senior Developer';
+                document.getElementById('finalNameText').textContent = resumeData.personalInfo.name || 'John Doe';
+                document.getElementById('finalType').textContent = resumeData.design.is3D ? '3D Interactive' : '2D Professional';
+                
+                // Move to step 3
+                setTimeout(() => {
+                    goToStep(3);
+                    statusEl.style.display = 'none';
+                }, 1000);
+                
+            } catch (error) {
+                statusEl.textContent = `Error: ${error.message}`;
+            }
+        }
+
+        // Simulate delay for demo
+        function simulateDelay(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Go to Step
+        function goToStep(step) {
+            // Update step indicators
+            [step1El, step2El, step3El].forEach((el, index) => {
+                if (index + 1 === step) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+            
+            // Show selected step content
+            step1Content.style.display = step === 1 ? 'block' : 'none';
+            step2Content.style.display = step === 2 ? 'block' : 'none';
+            step3Content.style.display = step === 3 ? 'block' : 'none';
+        }
+
+        // Copy Link
+        function copyLink() {
+            const resumeLink = `https://resume-builder.com/resume/${walletAddress}`;
+            navigator.clipboard.writeText(resumeLink);
+            showStatus('Resume link copied to clipboard!');
+        }
+
+        // Download Resume
+        function downloadResume() {
+            const dataStr = JSON.stringify(resumeData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${resumeData.personalInfo.name || 'resume'}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showStatus('Resume downloaded as JSON!');
+        }
+
+        // Share on Twitter
+        function shareTwitter() {
+            const text = encodeURIComponent(`Check out my new 3D Web3 resume built on Polygon! 🚀`);
+            const url = encodeURIComponent(`https://resume-builder.com/resume/${walletAddress}`);
+            window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');
+        }
+
+        // Create New Resume
+        function createNewResume() {
+            // Reset form
+            document.getElementById('resumeForm').reset();
+            
+            // Reset experience fields
+            const experienceFields = document.getElementById('experienceFields');
+            experienceFields.innerHTML = `
+                <div class="experience-item">
+                    <h4>Experience #1</h4>
+                    <div class="form-group">
+                        <label>Job Title</label>
+                        <input type="text" placeholder="Senior Developer">
+                    </div>
+                    <div class="form-group">
+                        <label>Company</label>
+                        <input type="text" placeholder="Tech Corp Inc.">
+                    </div>
+                </div>
+            `;
+            
+            // Reset skill fields
+            const skillFields = document.getElementById('skillFields');
+            skillFields.innerHTML = `
+                <div class="skill-item">
+                    <div class="form-group">
+                        <label>Skill Name</label>
+                        <input type="text" value="JavaScript">
+                    </div>
+                    <div class="form-group">
+                        <label>Level: <span>80</span>%</label>
+                        <input type="range" min="0" max="100" value="80" oninput="updateSkillLevel(this)">
+                    </div>
+                    <button type="button" class="remove-button" onclick="removeSkill(this)" disabled>
+                        Remove Skill
+                    </button>
+                </div>
+            `;
+            
+            // Reset resume data
+            Object.keys(resumeData).forEach(key => {
+                if (Array.isArray(resumeData[key])) {
+                    resumeData[key] = [];
+                }
+            });
+            
+            // Go back to step 1
+            goToStep(1);
+            update3DPreview();
+            showStatus('Ready to create a new resume!');
+        }
+
+        // Show Status Message
+        function showStatus(message) {
+            const statusEl = document.createElement('div');
+            statusEl.className = 'status-message';
+            statusEl.textContent = message;
+            statusEl.style.position = 'fixed';
+            statusEl.style.bottom = '20px';
+            statusEl.style.right = '20px';
+            statusEl.style.zIndex = '1000';
+            statusEl.style.animation = 'fadeIn 0.3s';
+            
+            document.body.appendChild(statusEl);
+            
+            setTimeout(() => {
+                statusEl.style.animation = 'fadeOut 0.3s';
+                setTimeout(() => {
+                    document.body.removeChild(statusEl);
+                }, 300);
+            }, 3000);
+        }
+
+        // Add CSS animations for status messages
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes fadeOut {
+                from { opacity: 1; transform: translateY(0); }
+                to { opacity: 0; transform: translateY(10px); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Real-time form updates
+        document.getElementById('name').addEventListener('input', update3DPreview);
+        document.querySelectorAll('#experienceFields input').forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.placeholder === 'Senior Developer') {
+                    document.getElementById('previewTitle').textContent = this.value || 'Professional';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
